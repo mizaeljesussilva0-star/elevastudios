@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal study profile, gender theme preference, onboarding quiz answers, and terms acceptance for an authenticated Eleva user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "genderStyle": {
+          "type": "string",
+          "enum": ["masculino", "feminino", "neutro"]
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "onboardingQuizCompleted": {
+          "type": "boolean"
+        },
+        "studyGoal": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "preferredFormat": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "learningPace": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "termsAccepted": {
+          "type": "boolean"
+        },
+        "termsAcceptedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "genderStyle",
+        "themePreference",
+        "onboardingQuizCompleted",
+        "termsAccepted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyNotebook": {
+      "title": "StudyNotebook",
+      "description": "A user-owned study notebook containing title, learning mode, personal notes, and progress counters.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["mentor", "conversation", "feynman", "code", "practice", "summary"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "watchedVideoIds": {
+          "type": "array"
+        },
+        "completedQuizIds": {
+          "type": "array"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "focusMinutes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "subject",
+        "mode",
+        "notes",
+        "watchedVideoIds",
+        "completedQuizIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyMessageDoc": {
+      "title": "StudyMessageDoc",
+      "description": "Individual message inside a user's study notebook subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 60000
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["mentor", "conversation", "feynman", "code", "practice", "summary"]
+        },
+        "orderMs": {
+          "type": "number"
+        },
+        "attachments": {
+          "type": "array"
+        },
+        "videos": {
+          "type": "array"
+        },
+        "images": {
+          "type": "array"
+        },
+        "sources": {
+          "type": "array"
+        },
+        "suggestions": {
+          "type": "array"
+        },
+        "quiz": {
+          "type": "array"
+        },
+        "quizAnswers": {
+          "type": "object"
+        },
+        "flashcards": {
+          "type": "array"
+        },
+        "flashcardRatings": {
+          "type": "object"
+        },
+        "isError": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "role",
+        "content",
+        "orderMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, gender style preference, personalization quiz state, and terms acceptance."
+    },
+    "/users/{userId}/notebooks/{notebookId}": {
+      "schema": { "$ref": "#/entities/StudyNotebook" },
+      "description": "Study notebooks owned by the user."
+    },
+    "/users/{userId}/notebooks/{notebookId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/StudyMessageDoc" },
+      "description": "Ordered chat messages and attached Brazilian Portuguese educational media inside a notebook."
+    }
+  }
+}

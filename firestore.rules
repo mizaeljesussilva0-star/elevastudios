@@ -1,0 +1,309 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidMode(mode) {
+      return mode in ['mentor', 'conversation', 'feynman', 'code', 'practice', 'summary'];
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 200));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'genderStyle',
+          'themePreference',
+          'onboardingQuizCompleted',
+          'termsAccepted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'genderStyle',
+          'themePreference',
+          'onboardingQuizCompleted',
+          'studyGoal',
+          'preferredFormat',
+          'learningPace',
+          'termsAccepted',
+          'termsAcceptedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && (!data.keys().hasAny(['photoURL']) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.genderStyle in ['masculino', 'feminino', 'neutro']
+        && data.themePreference in ['light', 'dark']
+        && data.onboardingQuizCompleted is bool
+        && (!data.keys().hasAny(['studyGoal']) || (data.studyGoal is string && data.studyGoal.size() <= 120))
+        && (!data.keys().hasAny(['preferredFormat']) || (data.preferredFormat is string && data.preferredFormat.size() <= 120))
+        && (!data.keys().hasAny(['learningPace']) || (data.learningPace is string && data.learningPace.size() <= 120))
+        && data.termsAccepted is bool
+        && (!data.keys().hasAny(['termsAcceptedAt']) || (data.termsAcceptedAt is string && data.termsAcceptedAt.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotebook(data, userId, notebookId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'subject',
+          'mode',
+          'notes',
+          'watchedVideoIds',
+          'completedQuizIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'subject',
+          'mode',
+          'notes',
+          'watchedVideoIds',
+          'completedQuizIds',
+          'pinned',
+          'focusMinutes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == notebookId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.subject is string && data.subject.size() <= 80
+        && isValidMode(data.mode)
+        && data.notes is string && data.notes.size() <= 20000
+        && isValidBoundedStringList(data.watchedVideoIds, 50)
+        && isValidBoundedStringList(data.completedQuizIds, 100)
+        && (!data.keys().hasAny(['pinned']) || data.pinned is bool)
+        && (!data.keys().hasAny(['focusMinutes']) || (data.focusMinutes is number && data.focusMinutes >= 0 && data.focusMinutes <= 100000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessageDoc(data, userId, messageId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'role',
+          'content',
+          'orderMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'role',
+          'content',
+          'mode',
+          'orderMs',
+          'attachments',
+          'videos',
+          'images',
+          'sources',
+          'suggestions',
+          'quiz',
+          'quizAnswers',
+          'flashcards',
+          'flashcardRatings',
+          'isError',
+          'createdAt'
+        ])
+        && data.id == messageId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() <= 60000
+        && (!data.keys().hasAny(['mode']) || isValidMode(data.mode))
+        && data.orderMs is number && data.orderMs >= 0
+        && (!data.keys().hasAny(['attachments']) || (data.attachments is list && data.attachments.size() <= 20))
+        && (!data.keys().hasAny(['videos']) || (data.videos is list && data.videos.size() <= 6))
+        && (!data.keys().hasAny(['images']) || (data.images is list && data.images.size() <= 6))
+        && (!data.keys().hasAny(['sources']) || (data.sources is list && data.sources.size() <= 10))
+        && (!data.keys().hasAny(['suggestions']) || (data.suggestions is list && data.suggestions.size() <= 5))
+        && (!data.keys().hasAny(['quiz']) || (data.quiz is list && data.quiz.size() <= 5))
+        && (!data.keys().hasAny(['quizAnswers']) || (data.quizAnswers is map && data.quizAnswers.size() <= 10))
+        && (!data.keys().hasAny(['flashcards']) || (data.flashcards is list && data.flashcards.size() <= 10))
+        && (!data.keys().hasAny(['flashcardRatings']) || (data.flashcardRatings is map && data.flashcardRatings.size() <= 20))
+        && (!data.keys().hasAny(['isError']) || data.isError is bool)
+        && data.createdAt is timestamp;
+    }
+
+    // Connection check document (denied safely)
+    match /test/connection {
+      allow read, write: if false;
+    }
+
+    // User profile (strictly owner-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'genderStyle',
+          'themePreference',
+          'onboardingQuizCompleted',
+          'studyGoal',
+          'preferredFormat',
+          'learningPace',
+          'termsAccepted',
+          'termsAcceptedAt',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // User study notebooks
+      match /notebooks/{notebookId} {
+        allow get: if isValidId(userId) && isValidId(notebookId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(notebookId)
+          && isVerifiedOwner(userId)
+          && isValidNotebook(incoming(), userId, notebookId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(notebookId)
+          && isVerifiedOwner(userId)
+          && isValidNotebook(incoming(), userId, notebookId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'subject',
+            'mode',
+            'notes',
+            'watchedVideoIds',
+            'completedQuizIds',
+            'pinned',
+            'focusMinutes',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId)
+          && isValidId(notebookId)
+          && isVerifiedOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        // Notebook messages subcollection
+        match /messages/{messageId} {
+          allow get: if isValidId(userId)
+            && isValidId(notebookId)
+            && isValidId(messageId)
+            && isVerifiedOwner(userId);
+          allow list: if isValidId(userId)
+            && isValidId(notebookId)
+            && isVerifiedOwner(userId)
+            && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isValidId(userId)
+            && isValidId(notebookId)
+            && isValidId(messageId)
+            && isVerifiedOwner(userId)
+            && exists(/databases/$(database)/documents/users/$(userId)/notebooks/$(notebookId))
+            && get(/databases/$(database)/documents/users/$(userId)/notebooks/$(notebookId)).data.ownerId == request.auth.uid
+            && isValidMessageDoc(incoming(), userId, messageId)
+            && incoming().createdAt == request.time;
+
+          allow update: if isValidId(userId)
+            && isValidId(notebookId)
+            && isValidId(messageId)
+            && isVerifiedOwner(userId)
+            && exists(/databases/$(database)/documents/users/$(userId)/notebooks/$(notebookId))
+            && get(/databases/$(database)/documents/users/$(userId)/notebooks/$(notebookId)).data.ownerId == request.auth.uid
+            && isValidMessageDoc(incoming(), userId, messageId)
+            && incoming().id == existing().id
+            && incoming().ownerId == existing().ownerId
+            && incoming().role == existing().role
+            && incoming().orderMs == existing().orderMs
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'content',
+              'videos',
+              'images',
+              'sources',
+              'suggestions',
+              'quiz',
+              'quizAnswers',
+              'flashcards',
+              'flashcardRatings',
+              'isError'
+            ]);
+
+          allow delete: if isValidId(userId)
+            && isValidId(notebookId)
+            && isValidId(messageId)
+            && isVerifiedOwner(userId)
+            && existing().ownerId == request.auth.uid;
+        }
+      }
+    }
+  }
+}
