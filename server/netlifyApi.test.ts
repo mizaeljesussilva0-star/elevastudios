@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import handler, {
   handleNetlifyApiRequest,
   normalizeApiRoute,
-} from './api';
+} from '../netlify/functions/api';
 
 test('normalizeApiRoute handles both /api/* and /.netlify/functions/api/* paths', () => {
   assert.equal(normalizeApiRoute('/api/health'), '/health');
