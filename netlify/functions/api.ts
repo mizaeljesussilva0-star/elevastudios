@@ -15,7 +15,7 @@ import {
 import type { LearningModeId } from '../../src/types/study';
 
 export const config = {
-  path: ['/api/*', '/.netlify/functions/api/*'],
+  path: '/api/*',
 };
 
 export function normalizeApiRoute(pathname: string): string {
