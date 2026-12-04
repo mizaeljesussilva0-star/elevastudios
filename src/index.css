@@ -414,3 +414,26 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Netlify badge hider utility */
+iframe#netlify-badge,
+a[href*="netlify.com/support"],
+div[id*="netlify"],
+body > aside[class*="netlify"],
+body > div[class*="netlify-deploy"],
+body > div:has(> a[href*="netlify.com"]),
+body > div:has(> a[href*="app.netlify.com"]),
+body > a[href*="netlify.com"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  width: 0 !important;
+  height: 0 !important;
+  max-width: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+}
