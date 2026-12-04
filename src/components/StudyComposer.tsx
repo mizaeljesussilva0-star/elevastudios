@@ -432,7 +432,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
           }}
           aria-expanded={false}
           aria-label="Abrir chat para escrever"
-          className="inline-flex h-10 max-w-full items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-4 text-xs font-semibold text-slate-800 shadow-md backdrop-blur-md transition-colors hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-900"
+          className="inline-flex h-10 max-w-full items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-4 text-xs font-semibold text-slate-800 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 backdrop-blur-xl transition-colors hover:border-slate-300 hover:bg-white dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-100 dark:shadow-black/50 dark:ring-white/10 dark:hover:bg-slate-900"
         >
           <MessageCircle className="accent-text h-3.5 w-3.5 shrink-0" />
           <span className="truncate">
@@ -453,10 +453,10 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative rounded-[22px] border bg-white/95 p-2.5 shadow-sm backdrop-blur-md transition-colors sm:px-3.5 sm:py-2.5 dark:bg-slate-900/95 ${
+      className={`relative rounded-[24px] border bg-white/95 p-2.5 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 backdrop-blur-xl transition-colors sm:px-3.5 sm:py-3 dark:bg-slate-900/95 dark:shadow-black/50 dark:ring-white/10 ${
         isDragging
           ? 'accent-border ring-2 ring-blue-500/20'
-          : 'border-slate-200/90 focus-within:border-slate-300 dark:border-slate-800 dark:focus-within:border-slate-700'
+          : 'border-slate-200/90 focus-within:border-slate-300 dark:border-slate-700/80 dark:focus-within:border-slate-600'
       }`}
     >
       {/* Hidden multi-format file picker */}
@@ -587,8 +587,8 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
           className="min-h-[48px] max-h-[200px] w-full resize-none overflow-y-auto bg-transparent px-1.5 py-1.5 text-sm leading-snug text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400"
         />
 
-        {/* Responsive Bottom Action Bar */}
-        <div className="flex w-full items-center justify-between gap-2 pt-0.5">
+        {/* Elevated Floating Hotbar (clear of bottom edge & Netlify badge) */}
+        <div className="flex w-full items-center justify-between gap-2 rounded-2xl border border-slate-200/85 bg-slate-50/90 p-1.5 shadow-sm dark:border-slate-700/80 dark:bg-slate-800/80">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
             {/* Unified Upload / Camera / Link Trigger */}
             <button
@@ -597,7 +597,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
               aria-expanded={uploadMenuOpen}
               aria-label="Adicionar arquivos, foto ou link"
               onClick={() => setUploadMenuOpen(true)}
-              className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Adicionar</span>
@@ -610,7 +610,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
               aria-expanded={modeModalOpen}
               aria-label={`Modo ativo: ${activeModeConfig.label}, profundidade ${activeDepthConfig.label}. Clique para personalizar.`}
               onClick={() => setModeModalOpen(true)}
-              className="inline-flex h-8.5 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="inline-flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               <ModeIcon modeId={activeModeConfig.id} />
               <span className="truncate">{activeModeConfig.label}</span>
@@ -623,7 +623,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
               onClick={() => onResponseDepthChange(cycleResponseDepth(responseDepth))}
               title={`Profundidade: ${activeDepthConfig.label} — toque para alternar`}
               aria-label={`Alternar profundidade da resposta (atual: ${activeDepthConfig.label})`}
-              className="hidden h-8.5 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 whitespace-nowrap"
+              className="hidden h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-600 shadow-2xs transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline-flex dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700 whitespace-nowrap"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
               <span>{activeDepthConfig.label}</span>
@@ -638,10 +638,10 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
                 aria-pressed={isListening}
                 aria-label={isListening ? 'Parar ditado por voz' : 'Ditar dúvida por voz'}
                 title="Ditar em português"
-                className={`inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border shadow-xs transition-colors ${
                   isListening
                     ? 'accent-bg accent-border'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    : 'border-slate-200/90 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
                 {isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -653,7 +653,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
                 type="button"
                 onClick={onStopStreaming}
                 aria-label="Parar resposta"
-                className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white whitespace-nowrap"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white whitespace-nowrap"
               >
                 <Square className="h-3 w-3 fill-current" />
                 <span>Parar</span>
@@ -664,7 +664,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
                 disabled={!canSend}
                 onClick={onSubmit}
                 aria-label="Enviar mensagem"
-                className="accent-bg inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl transition-colors disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:gap-1.5 sm:px-3.5 whitespace-nowrap"
+                className="accent-bg inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:gap-1.5 sm:px-3.5 whitespace-nowrap"
               >
                 <ArrowUp className="h-3.5 w-3.5" />
                 <span className="hidden text-xs font-semibold sm:inline">Enviar</span>

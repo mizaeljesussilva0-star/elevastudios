@@ -1918,10 +1918,18 @@ export default function App() {
                         </div>
                       </div>
                     )}
+                    <div
+                      className={composerCollapsed ? 'h-24 sm:h-28' : 'h-48 sm:h-52'}
+                      aria-hidden="true"
+                    />
                     <div ref={messagesEndRef} />
                   </div>
                 ) : (
-                  <div className="mx-auto w-full max-w-3xl space-y-4 pb-4">
+                  <div
+                    className={`mx-auto w-full max-w-3xl space-y-4 ${
+                      composerCollapsed ? 'pb-28 sm:pb-32' : 'pb-48 sm:pb-52'
+                    }`}
+                  >
                     {activeNotebook.messages.map((msg, idx) => {
                       const isLast = idx === activeNotebook.messages.length - 1;
                       const timeLabel = formatMessageTime(msg.createdAt);
@@ -2339,10 +2347,10 @@ export default function App() {
                 )}
               </div>
 
-              {/* Bottom Composer Dock + Floating Scroll-to-Bottom Button */}
-              <div className="eleva-canvas-bg relative shrink-0 px-3 pt-1 pb-2 sm:px-6 sm:pb-3">
+              {/* Floating Composer Dock elevated cleanly above Netlify bottom logo/badge zone */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center px-3 pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-[calc(3.75rem+env(safe-area-inset-bottom))]">
                 {showScrollToBottom && activeNotebook.messages.length > 0 && (
-                  <div className="pointer-events-none absolute -top-11 inset-x-0 flex justify-center">
+                  <div className="mb-2.5 flex justify-center">
                     <button
                       type="button"
                       onClick={scrollToBottom}
@@ -2355,7 +2363,7 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="mx-auto w-full max-w-3xl">
+                <div className="pointer-events-auto mx-auto w-full max-w-3xl">
                   <StudyComposer
                     mode={activeNotebook.mode}
                     responseDepth={responseDepth}
