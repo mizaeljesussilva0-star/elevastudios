@@ -83,6 +83,10 @@ export function getHealthPayload() {
 }
 
 export function parseProfileContextJson(raw: unknown): ProfileContext | undefined {
+  if (!raw) return undefined;
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    return raw as ProfileContext;
+  }
   if (typeof raw !== 'string' || !raw.trim()) return undefined;
   try {
     const parsed = JSON.parse(raw) as ProfileContext;
@@ -96,20 +100,23 @@ export function parseProfileContextJson(raw: unknown): ProfileContext | undefine
 }
 
 export function parseHistoryJson(raw: unknown): ChatHistoryEntry[] {
-  if (typeof raw !== 'string' || !raw.trim()) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.filter(
-        (item): item is ChatHistoryEntry =>
-          Boolean(item) &&
-          (item.role === 'user' || item.role === 'model') &&
-          typeof item.text === 'string' &&
-          item.text.trim().length > 0
-      );
+  let parsed: unknown = raw;
+  if (typeof raw === 'string') {
+    if (!raw.trim()) return [];
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return [];
     }
-  } catch {
-    return [];
+  }
+  if (Array.isArray(parsed)) {
+    return parsed.filter(
+      (item): item is ChatHistoryEntry =>
+        Boolean(item) &&
+        (item.role === 'user' || item.role === 'model') &&
+        typeof item.text === 'string' &&
+        item.text.trim().length > 0
+    );
   }
   return [];
 }

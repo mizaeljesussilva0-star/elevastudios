@@ -836,29 +836,51 @@ export default function App() {
     let finalAssistantMsg: StudyMessage = placeholderAssistant;
 
     try {
-      const formData = new FormData();
-      formData.append('prompt', userMsg.content);
-      formData.append('mode', modeToUse);
-      formData.append('history', JSON.stringify(priorHistory));
-      formData.append(
-        'profileContext',
-        JSON.stringify({
-          genderStyle,
-          responseDepth,
-          studyGoal: profilePrefs.studyGoal,
-          preferredFormat: profilePrefs.preferredFormat,
-          learningPace: profilePrefs.learningPace,
-        })
-      );
-      for (const item of filesToSend) {
-        formData.append('files', item.file);
-      }
+      const fetchInit: RequestInit =
+        filesToSend.length > 0
+          ? (() => {
+              const formData = new FormData();
+              formData.append('prompt', userMsg.content);
+              formData.append('mode', modeToUse);
+              formData.append('history', JSON.stringify(priorHistory));
+              formData.append(
+                'profileContext',
+                JSON.stringify({
+                  genderStyle,
+                  responseDepth,
+                  studyGoal: profilePrefs.studyGoal,
+                  preferredFormat: profilePrefs.preferredFormat,
+                  learningPace: profilePrefs.learningPace,
+                })
+              );
+              for (const item of filesToSend) {
+                formData.append('files', item.file);
+              }
+              return {
+                method: 'POST',
+                body: formData,
+                signal: controller.signal,
+              };
+            })()
+          : {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                prompt: userMsg.content,
+                mode: modeToUse,
+                history: priorHistory,
+                profileContext: {
+                  genderStyle,
+                  responseDepth,
+                  studyGoal: profilePrefs.studyGoal,
+                  preferredFormat: profilePrefs.preferredFormat,
+                  learningPace: profilePrefs.learningPace,
+                },
+              }),
+              signal: controller.signal,
+            };
 
-      const response = await fetch('/api/chat/stream', {
-        method: 'POST',
-        body: formData,
-        signal: controller.signal,
-      });
+      const response = await fetch('/api/chat/stream', fetchInit);
 
       if (!response.ok || !response.body) {
         if (response.status === 413) {
@@ -877,7 +899,8 @@ export default function App() {
           }
         }
         throw new Error(
-          parsedErr || 'Não foi possível conectar ao servidor do mentor.'
+          parsedErr ||
+            `Não foi possível conectar ao servidor do mentor (HTTP ${response.status}).`
         );
       }
 

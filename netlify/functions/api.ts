@@ -242,5 +242,13 @@ export async function handleNetlifyApiRequest(req: Request): Promise<Response> {
 }
 
 export default async function handler(req: Request): Promise<Response> {
-  return handleNetlifyApiRequest(req);
+  try {
+    return await handleNetlifyApiRequest(req);
+  } catch (err) {
+    console.error('Erro na função Netlify /api:', err);
+    return Response.json(
+      { error: 'Erro interno no servidor do mentor. Tente novamente em instantes.' },
+      { status: 500 }
+    );
+  }
 }
