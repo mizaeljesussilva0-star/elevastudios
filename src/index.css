@@ -5,6 +5,7 @@
   :root,
   [data-style="neutro"] {
     --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-cyborg: 'Orbitron', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     --eleva-accent: #2563eb;
@@ -148,6 +149,10 @@
 
 .text-balance {
   text-wrap: balance;
+}
+
+.font-cyborg {
+  font-family: var(--font-cyborg);
 }
 
 /* Interactive 3D Flashcard Flip */

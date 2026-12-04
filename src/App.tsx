@@ -358,6 +358,41 @@ export default function App() {
     }
   }, [theme, genderStyle]);
 
+  // Remove Netlify badge / watermark if injected
+  useEffect(() => {
+    const removeNetlifyBadge = () => {
+      const selectors = [
+        'iframe#netlify-badge',
+        'a[href*="netlify.com"]',
+        'div[id*="netlify"]',
+        'aside[class*="netlify"]',
+        'div[class*="netlify-deploy"]',
+      ];
+      selectors.forEach((sel) => {
+        document.querySelectorAll(sel).forEach((el) => {
+          el.remove();
+        });
+      });
+      document.querySelectorAll('*').forEach((el) => {
+        if (el.childNodes.length === 1 && el.textContent?.toLowerCase().includes('powered by netlify')) {
+          el.remove();
+        }
+      });
+    };
+
+    removeNetlifyBadge();
+    const interval = setInterval(removeNetlifyBadge, 800);
+    const observer = new MutationObserver(() => {
+      removeNetlifyBadge();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      clearInterval(interval);
+      observer.disconnect();
+    };
+  }, []);
+
   // Persist profile preferences & flags locally
   useEffect(() => {
     try {
@@ -1595,9 +1630,10 @@ export default function App() {
               e.preventDefault();
               setActiveNav('estudar');
             }}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 dark:text-white"
+            className="font-cyborg text-lg font-bold tracking-wide text-slate-900 whitespace-nowrap shrink-0 dark:text-white inline-flex items-center gap-1.5"
           >
-            Eleva
+            <span className="rounded-md bg-blue-600/10 px-1.5 py-0.5 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400 text-xs font-black">KM</span>
+            <span>Eleva</span>
           </a>
         </div>
 
@@ -1687,8 +1723,9 @@ export default function App() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-                <span className="font-display text-base font-bold text-slate-900 dark:text-white">
-                  Eleva
+                <span className="font-cyborg text-base font-bold tracking-wide text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+                  <span className="rounded-md bg-blue-600/10 px-1.5 py-0.5 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400 text-xs font-black">KM</span>
+                  <span>Eleva</span>
                 </span>
                 <button
                   type="button"
