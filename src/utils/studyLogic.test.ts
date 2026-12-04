@@ -18,6 +18,7 @@ import type { StudyMessage, StudyNotebook } from '../types/study';
 test('LEARNING_MODES and RESPONSE_DEPTHS include all required study modes and depth levels', () => {
   const ids = LEARNING_MODES.map((m) => m.id);
   assert.ok(ids.includes('mentor'));
+  assert.ok(ids.includes('socratic'));
   assert.ok(ids.includes('conversation'));
   assert.ok(ids.includes('feynman'));
   assert.ok(ids.includes('code'));

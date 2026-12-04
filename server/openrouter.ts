@@ -3,6 +3,8 @@ import type { LearningModeId } from '../src/types/study';
 export type OpenRouterContentPart =
   | { type: 'text'; text: string }
   | { type: 'image_url'; image_url: { url: string } }
+  | { type: 'input_audio'; input_audio: { data: string; format: 'mp3' | 'wav' } }
+  | { type: 'video_url'; video_url: { url: string } }
   | { type: 'file'; file: { filename: string; file_data: string } };
 
 export interface OpenRouterMessage {
@@ -17,14 +19,24 @@ export function hasConfiguredOpenRouterKey(key = process.env.OPENROUTER_API_KEY)
 
 export function selectOpenRouterModels(params: {
   hasImages: boolean;
+  hasAudioOrVideo?: boolean;
   mode: LearningModeId;
 }): string[] {
+  if (params.hasAudioOrVideo) {
+    return [
+      'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+      'google/gemma-4-31b-it:free',
+      'google/gemma-4-26b-a4b-it:free',
+      'openrouter/free',
+    ];
+  }
+
   if (params.hasImages) {
     return [
-      'google/gemma-4-31b-it:free',
       'nvidia/nemotron-3.5-super-vl:free',
-      'inclusionai/ling-3.2-flash:free',
+      'google/gemma-4-31b-it:free',
       'google/gemma-4-26b-a4b-it:free',
+      'particle-ai/particle-1:free',
       'openrouter/free',
     ];
   }
@@ -32,23 +44,25 @@ export function selectOpenRouterModels(params: {
   if (
     params.mode === 'feynman' ||
     params.mode === 'summary' ||
-    params.mode === 'conversation'
+    params.mode === 'conversation' ||
+    params.mode === 'socratic'
   ) {
     return [
       'google/gemma-4-31b-it:free',
+      'baidu/ernie-5.5-flash-preview:free',
       'nvidia/nemotron-3-ultra-550b-a55b:free',
-      'nvidia/nemotron-3.5-super-vl:free',
-      'inclusionai/ling-3.2-flash:free',
+      'nvidia/nemotron-3.5-lightning:free',
       'openrouter/free',
     ];
   }
 
-  // Mentor, Code, Practice: prioritize 550B reasoning powerhouse first
+  // Mentor, Code, Practice: prioritize 550B reasoning & 1M-ctx synthesis powerhouses first
   return [
     'nvidia/nemotron-3-ultra-550b-a55b:free',
-    'google/gemma-4-31b-it:free',
+    'baidu/ernie-5.5-flash-preview:free',
     'nvidia/nemotron-3.5-super-vl:free',
-    'inclusionai/ling-3.2-flash:free',
+    'google/gemma-4-31b-it:free',
+    'nvidia/nemotron-3.5-lightning:free',
     'openrouter/free',
   ];
 }

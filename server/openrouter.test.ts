@@ -12,16 +12,26 @@ test('hasConfiguredOpenRouterKey rejects empty and placeholder keys', () => {
   assert.equal(hasConfiguredOpenRouterKey('sk-or-v1-abc123'), true);
 });
 
-test('selectOpenRouterModels routes multimodal requests to vision-capable free models', () => {
-  const models = selectOpenRouterModels({ hasImages: true, mode: 'code' });
-  assert.equal(models[0], 'google/gemma-4-31b-it:free');
-  assert.ok(models.includes('nvidia/nemotron-3.5-super-vl:free'));
-  assert.equal(models[models.length - 1], 'openrouter/free');
+test('selectOpenRouterModels routes multimodal and omni requests to verified free models', () => {
+  const visionModels = selectOpenRouterModels({ hasImages: true, mode: 'code' });
+  assert.equal(visionModels[0], 'nvidia/nemotron-3.5-super-vl:free');
+  assert.ok(visionModels.includes('google/gemma-4-31b-it:free'));
+  assert.equal(visionModels[visionModels.length - 1], 'openrouter/free');
+
+  const omniModels = selectOpenRouterModels({
+    hasImages: false,
+    hasAudioOrVideo: true,
+    mode: 'mentor',
+  });
+  assert.equal(omniModels[0], 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free');
+  assert.equal(omniModels[omniModels.length - 1], 'openrouter/free');
 });
 
-test('selectOpenRouterModels routes reasoning/code requests to nemotron-3-ultra-550b first', () => {
+test('selectOpenRouterModels routes reasoning/code requests to nemotron-3-ultra-550b and ernie-5.5 first', () => {
   const models = selectOpenRouterModels({ hasImages: false, mode: 'code' });
   assert.equal(models[0], 'nvidia/nemotron-3-ultra-550b-a55b:free');
+  assert.ok(models.includes('baidu/ernie-5.5-flash-preview:free'));
+  assert.ok(!models.includes('inclusionai/ling-3.2-flash:free'));
   assert.equal(models[models.length - 1], 'openrouter/free');
 });
 

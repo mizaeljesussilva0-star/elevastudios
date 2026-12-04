@@ -1,5 +1,6 @@
 export type LearningModeId =
   | 'mentor'
+  | 'socratic'
   | 'conversation'
   | 'feynman'
   | 'code'
@@ -69,6 +70,7 @@ export interface VerifiedSource {
   title: string;
   url: string;
   domain: string;
+  snippet?: string;
 }
 
 export interface CodeArtifact {

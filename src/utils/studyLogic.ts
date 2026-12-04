@@ -24,6 +24,13 @@ export const LEARNING_MODES: LearningModeConfig[] = [
     placeholder: 'Pergunte qualquer coisa, cole um link, tire foto ou solte PDFs e códigos...',
   },
   {
+    id: 'socratic',
+    label: 'Tutor Socrático',
+    shortLabel: 'Socrático',
+    description: 'Ensina passo a passo com perguntas-guia e dicas sem entregar a resposta pronta.',
+    placeholder: 'Conte o que está tentando resolver e vamos construir o raciocínio juntos...',
+  },
+  {
     id: 'conversation',
     label: 'Modo Conversa',
     shortLabel: 'Conversa',
@@ -373,6 +380,7 @@ export function computeStudyStats(
 ): StudyStatsSummary {
   const modeBreakdown: Record<LearningModeId, number> = {
     mentor: 0,
+    socratic: 0,
     conversation: 0,
     feynman: 0,
     code: 0,
