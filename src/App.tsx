@@ -1,23 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  ArrowDown,
   BarChart3,
   BookOpen,
   BookmarkPlus,
   Check,
   Copy,
+  CornerUpLeft,
+  Download,
   FileText,
   FolderKanban,
+  Highlighter,
   Library,
   LogIn,
   LogOut,
   Menu,
   MessageSquare,
   Moon,
+  NotebookPen,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRight,
+  Pin,
   Plus,
   RefreshCw,
   Search,
@@ -54,7 +60,9 @@ import {
   exportNotebookToMarkdown,
   extractCodeArtifacts,
   formatFileSize,
+  formatMessageTime,
   inferNotebookSubject,
+  shouldShowScrollToBottom,
 } from './utils/studyLogic';
 import {
   STARTER_TRACKS,
@@ -309,8 +317,10 @@ export default function App() {
   const [studioTab, setStudioTab] = useState<StudioDrawerTab>('video');
   const [activeVideo, setActiveVideo] = useState<YouTubeVideoItem | null>(null);
   const [activeArtifact, setActiveArtifact] = useState<CodeArtifact | null>(null);
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const prevTypingStateRef = useRef<{ isTyping: boolean; lineCount: number }>({
     isTyping: false,
@@ -555,7 +565,37 @@ export default function App() {
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    setShowScrollToBottom(false);
   };
+
+  const handleConversationScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    setShowScrollToBottom(
+      shouldShowScrollToBottom(el.scrollHeight, el.scrollTop, el.clientHeight, 160)
+    );
+  };
+
+  const handleReusePrompt = (text: string) => {
+    setPrompt(text);
+    setComposerCollapsed(false);
+    setTimeout(() => {
+      const inputEl = document.getElementById('study-prompt-input') as HTMLTextAreaElement | null;
+      inputEl?.focus();
+    }, 40);
+  };
+
+  // Re-evaluate scroll-to-bottom visibility when switching notebooks or completing turns
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) {
+      setShowScrollToBottom(false);
+      return;
+    }
+    setShowScrollToBottom(
+      shouldShowScrollToBottom(el.scrollHeight, el.scrollTop, el.clientHeight, 160)
+    );
+  }, [activeNotebook?.id, activeNotebook?.messages.length]);
 
   const handleCaptureSelection = (messageId: string) => {
     if (typeof window === 'undefined') return;
@@ -1711,22 +1751,96 @@ export default function App() {
         {activeNav === 'estudar' && activeNotebook && (
           <>
             {/* Center Study Stage */}
-            <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-              {/* Scrollable Stage */}
-              <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 sm:px-5 sm:py-4">
+            <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+              {/* Sleek Conversation Context Header when inside an active thread */}
+              {activeNotebook.messages.length > 0 && (
+                <div className="shrink-0 border-b border-slate-200/75 bg-white/75 px-3 py-2 backdrop-blur-md sm:px-5 dark:border-slate-800/80 dark:bg-slate-900/70">
+                  <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h1 className="truncate font-display text-xs font-semibold text-slate-900 sm:text-[13.5px] dark:text-slate-100">
+                          {activeNotebook.title}
+                        </h1>
+                      </div>
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        {activeNotebook.subject} ·{' '}
+                        <span className="tabular-nums">
+                          {activeNotebook.messages.length}{' '}
+                          {activeNotebook.messages.length === 1 ? 'mensagem' : 'mensagens'}
+                        </span>{' '}
+                        ·{' '}
+                        {LEARNING_MODES.find((m) => m.id === activeNotebook.mode)?.shortLabel ??
+                          'Mentor'}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePinNotebook(activeNotebook.id)}
+                        aria-label={
+                          activeNotebook.pinned ? 'Desafixar conversa' : 'Fixar conversa'
+                        }
+                        title={
+                          activeNotebook.pinned ? 'Desafixar conversa' : 'Fixar conversa'
+                        }
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                          activeNotebook.pinned
+                            ? 'accent-bg-soft'
+                            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                        }`}
+                      >
+                        <Pin className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudioTab('notes');
+                          setStudioOpen(true);
+                        }}
+                        aria-label="Abrir anotações deste caderno"
+                        title="Anotações e Pomodoro no Estúdio"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
+                      >
+                        <NotebookPen className="h-3.5 w-3.5 shrink-0" />
+                        <span className="hidden sm:inline">Notas</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleExportMarkdown(activeNotebook)}
+                        aria-label="Exportar conversa em Markdown"
+                        title="Exportar conversa (.md)"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
+                      >
+                        <Download className="h-3.5 w-3.5 shrink-0" />
+                        <span className="hidden sm:inline">Exportar</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Scrollable Conversation Stage */}
+              <div
+                ref={scrollContainerRef}
+                onScroll={handleConversationScroll}
+                className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 sm:px-6 sm:py-5"
+              >
                 {activeNotebook.messages.length === 0 ? (
-                  <div className="mx-auto w-full max-w-2xl space-y-4">
-                    {/* Compact Balanced Hero Split */}
-                    <section className="grid grid-cols-1 items-stretch gap-4 rounded-[24px] border border-slate-200/90 bg-white p-4 sm:p-5 lg:grid-cols-12 dark:border-slate-800 dark:bg-slate-900">
-                      <div className="flex flex-col justify-between gap-2.5 lg:col-span-7">
+                  <div className="mx-auto w-full max-w-3xl space-y-5">
+                    {/* Balanced Hero Split */}
+                    <section className="grid grid-cols-1 items-stretch gap-4 rounded-[24px] border border-slate-200/90 bg-white p-4 sm:p-6 lg:grid-cols-12 dark:border-slate-800 dark:bg-slate-900">
+                      <div className="flex flex-col justify-between gap-3 lg:col-span-7">
                         <div>
-                          <p className="accent-text text-[11px] font-medium">
+                          <p className="accent-text text-[11px] font-semibold">
                             Mentor Pessoal · Vídeos PT-BR · Fotos & Links
                           </p>
-                          <h1 className="mt-1 font-display text-xl font-bold leading-snug tracking-tight text-slate-900 text-balance sm:text-2xl dark:text-white">
+                          <h1 className="mt-1.5 font-display text-xl font-bold leading-snug tracking-tight text-slate-900 text-balance sm:text-2xl dark:text-white">
                             Aprenda qualquer assunto, de um jeito impossível de não entender.
                           </h1>
-                          <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-[13px] dark:text-slate-300">
+                          <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-300">
                             Tire fotos de questões, cole links, envie PDFs ou converse naturalmente. O Eleva busca vídeos brasileiros no YouTube, imagens educativas e fontes reais.
                           </p>
                         </div>
@@ -1742,17 +1856,17 @@ export default function App() {
                         <StudioImageWithFallback
                           src="/src/assets/images/hero_study_desk_1795257290251.jpg"
                           alt="Mesa de estudos moderna organizada com caderno geométrico e livros"
-                          className="h-36 w-full object-cover lg:h-full lg:max-h-[168px]"
+                          className="h-36 w-full object-cover lg:h-full lg:max-h-[184px]"
                         />
                       </div>
                     </section>
 
-                    {/* Compact Starter Study Tracks */}
-                    <section aria-label="Trilhas rápidas de estudo" className="space-y-2">
-                      <h2 className="font-display text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Comece por uma trilha ou escolha o estilo de conversa abaixo
+                    {/* Starter Study Tracks */}
+                    <section aria-label="Trilhas rápidas de estudo" className="space-y-2.5">
+                      <h2 className="font-display text-xs font-semibold text-slate-700 sm:text-[13px] dark:text-slate-300">
+                        Comece por uma trilha ou escreva livremente abaixo
                       </h2>
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {STARTER_TRACKS.map((track) => (
                           <button
                             key={track.id}
@@ -1761,7 +1875,7 @@ export default function App() {
                             className="group flex flex-col overflow-hidden rounded-[22px] border border-slate-200/90 bg-white text-left transition-colors hover:border-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-600"
                           >
                             {track.imageUrl && (
-                              <div className="h-20 w-full overflow-hidden border-b border-slate-100 bg-slate-100 dark:border-slate-800 dark:bg-slate-800">
+                              <div className="h-24 w-full overflow-hidden border-b border-slate-100 bg-slate-100 dark:border-slate-800 dark:bg-slate-800">
                                 <StudioImageWithFallback
                                   src={track.imageUrl}
                                   alt={track.title}
@@ -1769,15 +1883,15 @@ export default function App() {
                                 />
                               </div>
                             )}
-                            <div className="p-3">
-                              <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                            <div className="p-3.5">
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                                 {track.subject} ·{' '}
                                 {LEARNING_MODES.find((m) => m.id === track.mode)?.shortLabel}
                               </p>
-                              <h3 className="mt-0.5 font-display text-xs font-semibold text-slate-900 group-hover:underline sm:text-[13px] dark:text-slate-100">
+                              <h3 className="mt-0.5 font-display text-xs font-semibold text-slate-900 group-hover:underline sm:text-[13.5px] dark:text-slate-100">
                                 {track.title}
                               </h3>
-                              <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                              <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-400">
                                 {track.description}
                               </p>
                             </div>
@@ -1788,9 +1902,9 @@ export default function App() {
 
                     {/* Live User Typing Indicator Preview on Empty Start */}
                     {composerMetrics.isTyping && !isStreaming && (
-                      <div className="flex justify-end">
-                        <div className="accent-bg-soft accent-border w-full max-w-[88%] rounded-[20px] rounded-br-[6px] border px-3.5 py-2.5 text-xs shadow-xs sm:max-w-[78%]">
-                          <div className="mb-1 flex items-center gap-1.5 text-[10.5px] font-semibold">
+                      <div className="eleva-msg-enter flex justify-end">
+                        <div className="accent-bg-soft accent-border w-full max-w-[88%] rounded-[20px] rounded-br-[6px] border px-4 py-3 text-sm shadow-xs sm:max-w-[78%]">
+                          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold">
                             <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                               <span className="accent-bg eleva-typing-dot h-1.5 w-1.5 rounded-full" />
                               <span className="accent-bg eleva-typing-dot h-1.5 w-1.5 rounded-full" style={{ animationDelay: '0.16s' }} />
@@ -1807,33 +1921,45 @@ export default function App() {
                     <div ref={messagesEndRef} />
                   </div>
                 ) : (
-                  <div className="mx-auto w-full max-w-2xl space-y-3 pb-3">
+                  <div className="mx-auto w-full max-w-3xl space-y-4 pb-4">
                     {activeNotebook.messages.map((msg, idx) => {
                       const isLast = idx === activeNotebook.messages.length - 1;
+                      const timeLabel = formatMessageTime(msg.createdAt);
+
                       if (msg.role === 'user') {
+                        const imageAtts = (msg.attachments ?? []).filter((a) => a.previewUrl);
+                        const otherAtts = (msg.attachments ?? []).filter((a) => !a.previewUrl);
                         return (
-                          <div key={msg.id} className="flex justify-end">
-                            <div className="accent-bg min-w-0 max-w-[88%] overflow-hidden rounded-[20px] rounded-br-[6px] px-3.5 py-2.5 text-[13px] shadow-xs sm:max-w-[78%]">
-                              {msg.attachments && msg.attachments.length > 0 && (
-                                <div className="mb-2 flex flex-wrap gap-1.5">
-                                  {msg.attachments.map((att) => (
+                          <div key={msg.id} className="eleva-msg-enter group flex flex-col items-end">
+                            <div className="accent-bg min-w-0 max-w-[90%] overflow-hidden rounded-[20px] rounded-br-[6px] px-4 py-3 text-sm shadow-xs sm:max-w-[78%]">
+                              {imageAtts.length > 0 && (
+                                <div className="mb-2.5 flex flex-wrap gap-2">
+                                  {imageAtts.map((att) => (
                                     <div
                                       key={att.id}
-                                      className="flex max-w-full items-center gap-1.5 rounded-2xl bg-white/15 px-2.5 py-1 text-[11px] text-white"
+                                      className="overflow-hidden rounded-xl border border-white/20 bg-black/10"
                                     >
-                                      {att.previewUrl ? (
-                                        <img
-                                          src={att.previewUrl}
-                                          alt={att.name}
-                                          className="h-5 w-5 rounded-md object-cover"
-                                        />
-                                      ) : (
-                                        <FileText className="h-3.5 w-3.5 text-white/90" />
-                                      )}
-                                      <span className="max-w-[140px] truncate font-medium">
+                                      <img
+                                        src={att.previewUrl}
+                                        alt={att.name}
+                                        className="max-h-48 max-w-[240px] object-cover"
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                              {otherAtts.length > 0 && (
+                                <div className="mb-2 flex flex-wrap gap-1.5">
+                                  {otherAtts.map((att) => (
+                                    <div
+                                      key={att.id}
+                                      className="flex max-w-full items-center gap-1.5 rounded-xl bg-white/15 px-2.5 py-1 text-[11.5px] text-white"
+                                    >
+                                      <FileText className="h-3.5 w-3.5 shrink-0 text-white/90" />
+                                      <span className="max-w-[160px] truncate font-medium">
                                         {att.name}
                                       </span>
-                                      <span className="tabular-nums text-[10px] text-white/80">
+                                      <span className="tabular-nums text-[10.5px] text-white/80">
                                         {formatFileSize(att.size)}
                                       </span>
                                     </div>
@@ -1844,15 +1970,46 @@ export default function App() {
                                 {msg.content}
                               </p>
                             </div>
+
+                            <div className="mt-1 flex items-center gap-2 px-1 text-[11px] text-slate-400 dark:text-slate-500">
+                              {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
+                              <button
+                                type="button"
+                                onClick={() => handleCopyMessageText(msg)}
+                                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-slate-500 opacity-75 transition-opacity hover:bg-slate-200/60 hover:text-slate-800 hover:opacity-100 group-hover:opacity-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                                aria-label="Copiar pergunta"
+                              >
+                                {copiedMsgId === msg.id ? (
+                                  <Check className="h-3 w-3 text-emerald-500" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                                <span>{copiedMsgId === msg.id ? 'Copiado' : 'Copiar'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleReusePrompt(msg.content)}
+                                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-slate-500 opacity-75 transition-opacity hover:bg-slate-200/60 hover:text-slate-800 hover:opacity-100 group-hover:opacity-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                                aria-label="Editar ou reutilizar pergunta"
+                              >
+                                <CornerUpLeft className="h-3 w-3" />
+                                <span>Reutilizar</span>
+                              </button>
+                            </div>
                           </div>
                         );
                       }
 
                       const isWaitingFirstChunk =
                         isStreaming && isLast && !msg.content.trim();
+                      const isLiveStreamingBody =
+                        isStreaming && isLast && Boolean(msg.content.trim());
                       const msgHighlights = highlightsByMessage[msg.id] ?? [];
                       const msgSelectionText =
                         selectionTarget?.messageId === msg.id ? selectionTarget.text : '';
+                      const isHighlighterExpanded =
+                        openHighlighterMsgId === msg.id ||
+                        msgSelectionText.trim().length >= 2;
 
                       return (
                         <article
@@ -1861,24 +2018,68 @@ export default function App() {
                           onMouseUp={() => handleCaptureSelection(msg.id)}
                           onTouchEnd={() => setTimeout(() => handleCaptureSelection(msg.id), 40)}
                           onKeyUp={() => handleCaptureSelection(msg.id)}
-                          className="w-full min-w-0 max-w-full overflow-hidden rounded-[22px] border border-slate-200/90 bg-white p-3.5 sm:p-4.5 dark:border-slate-800/90 dark:bg-slate-900"
+                          className="eleva-msg-enter w-full min-w-0 max-w-full overflow-hidden rounded-[22px] border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5 dark:border-slate-800/90 dark:bg-slate-900"
                         >
-                          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-300">
-                            <div className="flex items-center gap-2">
-                              <span className="font-display font-semibold text-slate-900 dark:text-slate-100">
-                                Mentor Eleva
+                          {/* Clean Assistant Message Header with Integrated Highlighter Toggle */}
+                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                aria-hidden="true"
+                                className="accent-bg flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-display text-[11px] font-bold"
+                              >
+                                E
                               </span>
-                              <span aria-hidden="true">·</span>
-                              <span>
-                                {LEARNING_MODES.find((m) => m.id === msg.mode)?.label ??
-                                  'Mentor Completo'}
-                              </span>
+                              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                <span className="font-display font-semibold text-slate-900 dark:text-slate-100">
+                                  Mentor Eleva
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="truncate text-[11.5px]">
+                                  {LEARNING_MODES.find((m) => m.id === msg.mode)?.label ??
+                                    'Mentor Completo'}
+                                </span>
+                                {timeLabel && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="tabular-nums text-[11px] text-slate-400 dark:text-slate-500">
+                                      {timeLabel}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
                             </div>
+
+                            {!isWaitingFirstChunk && !msg.isError && !(isStreaming && isLast) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOpenHighlighterMsgId((curr) =>
+                                    curr === msg.id ? null : msg.id
+                                  )
+                                }
+                                aria-expanded={isHighlighterExpanded}
+                                aria-label="Marca-texto: destacar informações com cores"
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                  isHighlighterExpanded
+                                    ? 'accent-bg-soft accent-border'
+                                    : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                <Highlighter className="h-3 w-3 shrink-0" />
+                                <span>Marca-texto</span>
+                                {msgHighlights.length > 0 && (
+                                  <span className="tabular-nums opacity-75">
+                                    · {msgHighlights.length}
+                                  </span>
+                                )}
+                              </button>
+                            )}
                           </div>
 
-                          {!isWaitingFirstChunk && !msg.isError && !(isStreaming && isLast) && (
-                            <div className="mb-2.5">
+                          {!isWaitingFirstChunk && !msg.isError && !(isStreaming && isLast) && isHighlighterExpanded && (
+                            <div className="mb-3">
                               <MessageHighlightBar
+                                hideTrigger
                                 isOpen={openHighlighterMsgId === msg.id}
                                 activeColor={activeHighlightColor}
                                 selectedText={msgSelectionText}
@@ -1906,29 +2107,41 @@ export default function App() {
                           )}
 
                           {isWaitingFirstChunk ? (
-                            <div className="space-y-2 py-1.5">
-                              <p className="text-xs text-slate-600 dark:text-slate-300">
+                            <div className="space-y-2.5 py-1">
+                              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
                                 Analisando seu pedido, verificando fatos e buscando vídeos em português...
                               </p>
-                              <div className="h-2.5 w-3/4 rounded-full bg-slate-100 dark:bg-slate-800" />
-                              <div className="h-2.5 w-1/2 rounded-full bg-slate-100 dark:bg-slate-800" />
+                              <div className="eleva-shimmer h-3 w-11/12 rounded-md" />
+                              <div className="eleva-shimmer h-3 w-4/5 rounded-md" />
+                              <div className="eleva-shimmer h-3 w-3/5 rounded-md" />
                             </div>
                           ) : msg.isError ? (
-                            <div className="space-y-2.5 rounded-[18px] border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
-                              <p className="break-words">{msg.content}</p>
+                            <div className="space-y-3 rounded-[18px] border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+                              <p className="break-words leading-relaxed">{msg.content}</p>
                               {idx > 0 && activeNotebook.messages[idx - 1]?.role === 'user' && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    sendMessage(
-                                      activeNotebook.messages[idx - 1].content,
-                                      msg.mode
-                                    )
-                                  }
-                                  className="rounded-full border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 dark:border-rose-700 dark:bg-slate-900 dark:text-rose-200 dark:hover:bg-rose-900/40"
-                                >
-                                  Tentar novamente
-                                </button>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      sendMessage(
+                                        activeNotebook.messages[idx - 1].content,
+                                        msg.mode
+                                      )
+                                    }
+                                    className="rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 dark:border-rose-700 dark:bg-slate-900 dark:text-rose-200 dark:hover:bg-rose-900/40"
+                                  >
+                                    Tentar novamente
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleReusePrompt(activeNotebook.messages[idx - 1].content)
+                                    }
+                                    className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100 dark:text-rose-200 dark:hover:bg-rose-900/40"
+                                  >
+                                    Editar pergunta
+                                  </button>
+                                </div>
                               )}
                             </div>
                           ) : (
@@ -1943,99 +2156,120 @@ export default function App() {
                                 onOpenArtifact={handleOpenArtifact}
                               />
 
+                              {isLiveStreamingBody && (
+                                <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-2.5 text-[11.5px] text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+                                  <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                                    <span className="accent-bg eleva-typing-dot h-1.5 w-1.5 rounded-full" />
+                                    <span
+                                      className="accent-bg eleva-typing-dot h-1.5 w-1.5 rounded-full"
+                                      style={{ animationDelay: '0.16s' }}
+                                    />
+                                    <span
+                                      className="accent-bg eleva-typing-dot h-1.5 w-1.5 rounded-full"
+                                      style={{ animationDelay: '0.32s' }}
+                                    />
+                                  </span>
+                                  <span>Escrevendo explicação e buscando referências...</span>
+                                </div>
+                              )}
+
                               {/* Assistant Response Action Toolbar */}
                               {!(isStreaming && isLast) && (
-                                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyMessageText(msg)}
-                                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-                                  >
-                                    {copiedMsgId === msg.id ? (
-                                      <Check className="h-3 w-3 text-emerald-500" />
-                                    ) : (
-                                      <Copy className="h-3 w-3" />
-                                    )}
-                                    <span>{copiedMsgId === msg.id ? 'Copiado' : 'Copiar'}</span>
-                                  </button>
-
-                                  {typeof window !== 'undefined' && 'speechSynthesis' in window && (
+                                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+                                  <div className="flex flex-wrap items-center gap-1.5">
                                     <button
                                       type="button"
-                                      onClick={() => handleToggleSpeakMessage(msg)}
-                                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                                        speakingMsgId === msg.id
-                                          ? 'accent-bg-soft accent-border'
-                                          : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800'
-                                      }`}
+                                      onClick={() => handleCopyMessageText(msg)}
+                                      className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 text-[11.5px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                                     >
-                                      {speakingMsgId === msg.id ? (
-                                        <VolumeX className="h-3 w-3" />
+                                      {copiedMsgId === msg.id ? (
+                                        <Check className="h-3 w-3 text-emerald-500" />
                                       ) : (
-                                        <Volume2 className="h-3 w-3" />
+                                        <Copy className="h-3 w-3" />
                                       )}
-                                      <span>{speakingMsgId === msg.id ? 'Parar áudio' : 'Ouvir'}</span>
+                                      <span>{copiedMsgId === msg.id ? 'Copiado' : 'Copiar'}</span>
                                     </button>
-                                  )}
 
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSaveResponseToNotes(msg)}
-                                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-                                  >
-                                    {noteSavedMsgId === msg.id ? (
-                                      <Check className="h-3 w-3 text-emerald-500" />
-                                    ) : (
-                                      <BookmarkPlus className="h-3 w-3" />
+                                    {typeof window !== 'undefined' && 'speechSynthesis' in window && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleSpeakMessage(msg)}
+                                        className={`inline-flex h-7.5 items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                          speakingMsgId === msg.id
+                                            ? 'accent-bg-soft accent-border'
+                                            : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800'
+                                        }`}
+                                      >
+                                        {speakingMsgId === msg.id ? (
+                                          <VolumeX className="h-3 w-3" />
+                                        ) : (
+                                          <Volume2 className="h-3 w-3" />
+                                        )}
+                                        <span>{speakingMsgId === msg.id ? 'Parar áudio' : 'Ouvir'}</span>
+                                      </button>
                                     )}
-                                    <span>{noteSavedMsgId === msg.id ? 'Salvo nas notas' : 'Salvar nas notas'}</span>
-                                  </button>
 
-                                  <button
-                                    type="button"
-                                    disabled={isStreaming}
-                                    onClick={() =>
-                                      sendMessage(
-                                        'Explique essa mesma resposta de um jeito ainda mais simples e visual, usando o método Feynman.',
-                                        'feynman'
-                                      )
-                                    }
-                                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-                                  >
-                                    <Sparkles className="h-3 w-3" />
-                                    <span>Simplificar</span>
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveResponseToNotes(msg)}
+                                      className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 text-[11.5px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                                    >
+                                      {noteSavedMsgId === msg.id ? (
+                                        <Check className="h-3 w-3 text-emerald-500" />
+                                      ) : (
+                                        <BookmarkPlus className="h-3 w-3" />
+                                      )}
+                                      <span>{noteSavedMsgId === msg.id ? 'Salvo nas notas' : 'Salvar nas notas'}</span>
+                                    </button>
+                                  </div>
 
-                                  <button
-                                    type="button"
-                                    disabled={isStreaming}
-                                    onClick={() =>
-                                      sendMessage(
-                                        'Aprofunde os detalhes técnicos, fórmulas e casos práticos da resposta anterior.',
-                                        activeNotebook.mode
-                                      )
-                                    }
-                                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-                                  >
-                                    <span>Aprofundar</span>
-                                  </button>
-
-                                  {idx > 0 && activeNotebook.messages[idx - 1]?.role === 'user' && (
+                                  <div className="flex flex-wrap items-center gap-1.5">
                                     <button
                                       type="button"
                                       disabled={isStreaming}
                                       onClick={() =>
                                         sendMessage(
-                                          activeNotebook.messages[idx - 1].content,
-                                          msg.mode
+                                          'Explique essa mesma resposta de um jeito ainda mais simples e visual, usando o método Feynman.',
+                                          'feynman'
                                         )
                                       }
-                                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                                      className="inline-flex h-7.5 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                                     >
-                                      <RefreshCw className="h-3 w-3" />
-                                      <span>Nova abordagem</span>
+                                      <Sparkles className="accent-text h-3 w-3" />
+                                      <span>Simplificar</span>
                                     </button>
-                                  )}
+
+                                    <button
+                                      type="button"
+                                      disabled={isStreaming}
+                                      onClick={() =>
+                                        sendMessage(
+                                          'Aprofunde os detalhes técnicos, fórmulas e casos práticos da resposta anterior.',
+                                          activeNotebook.mode
+                                        )
+                                      }
+                                      className="inline-flex h-7.5 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                                    >
+                                      <span>Aprofundar</span>
+                                    </button>
+
+                                    {idx > 0 && activeNotebook.messages[idx - 1]?.role === 'user' && (
+                                      <button
+                                        type="button"
+                                        disabled={isStreaming}
+                                        onClick={() =>
+                                          sendMessage(
+                                            activeNotebook.messages[idx - 1].content,
+                                            msg.mode
+                                          )
+                                        }
+                                        className="inline-flex h-7.5 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                                      >
+                                        <RefreshCw className="h-3 w-3" />
+                                        <span>Nova abordagem</span>
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
                               )}
 
@@ -2083,9 +2317,9 @@ export default function App() {
 
                     {/* Live User Typing Preview Bubble (tracks each typed line) */}
                     {composerMetrics.isTyping && !isStreaming && (
-                      <div className="flex justify-end" aria-live="polite">
-                        <div className="accent-bg-soft accent-border min-w-0 max-w-[88%] overflow-hidden rounded-[20px] rounded-br-[6px] border px-3.5 py-2.5 text-xs shadow-xs sm:max-w-[78%]">
-                          <div className="mb-1 flex items-center gap-1.5 text-[10.5px] font-semibold">
+                      <div className="eleva-msg-enter flex justify-end" aria-live="polite">
+                        <div className="accent-bg-soft accent-border min-w-0 max-w-[90%] overflow-hidden rounded-[20px] rounded-br-[6px] border px-4 py-3 text-sm shadow-xs sm:max-w-[78%]">
+                          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold">
                             <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                               <span className="accent-bg eleva-typing-dot h-1.5 w-1.5 rounded-full" />
                               <span className="accent-bg eleva-typing-dot h-1.5 w-1.5 rounded-full" style={{ animationDelay: '0.16s' }} />
@@ -2105,9 +2339,23 @@ export default function App() {
                 )}
               </div>
 
-              {/* Smaller Collapsible Bottom Composer Dock */}
-              <div className="eleva-canvas-bg shrink-0 px-3 pt-1 pb-2 sm:px-5 sm:pb-2.5">
-                <div className="mx-auto w-full max-w-xl">
+              {/* Bottom Composer Dock + Floating Scroll-to-Bottom Button */}
+              <div className="eleva-canvas-bg relative shrink-0 px-3 pt-1 pb-2 sm:px-6 sm:pb-3">
+                {showScrollToBottom && activeNotebook.messages.length > 0 && (
+                  <div className="pointer-events-none absolute -top-11 inset-x-0 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={scrollToBottom}
+                      aria-label="Ir para o final da conversa"
+                      className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 text-xs font-medium text-slate-700 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md transition-colors hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:ring-white/10 dark:hover:bg-slate-800"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                      <span>Ir para o final</span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="mx-auto w-full max-w-3xl">
                   <StudyComposer
                     mode={activeNotebook.mode}
                     responseDepth={responseDepth}

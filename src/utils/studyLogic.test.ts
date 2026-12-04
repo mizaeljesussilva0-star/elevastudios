@@ -6,11 +6,14 @@ import {
   buildContextWindow,
   classifyAttachment,
   computeStudyStats,
+  cycleResponseDepth,
   deriveNotebookTitle,
   extractCodeArtifacts,
   formatFileSize,
+  formatMessageTime,
   formatPomodoroTime,
   inferNotebookSubject,
+  shouldShowScrollToBottom,
   stripAndParseMetaBlocks,
 } from './studyLogic';
 import type { StudyMessage, StudyNotebook } from '../types/study';
@@ -49,6 +52,20 @@ test('formatFileSize and formatPomodoroTime format values cleanly', () => {
   assert.equal(formatPomodoroTime(1500), '25:00');
   assert.equal(formatPomodoroTime(65), '01:05');
   assert.equal(formatPomodoroTime(-5), '00:00');
+});
+
+test('formatMessageTime, shouldShowScrollToBottom, and cycleResponseDepth behave deterministically', () => {
+  assert.equal(formatMessageTime(0), '');
+  assert.equal(formatMessageTime(NaN), '');
+  assert.match(formatMessageTime(new Date('2026-12-03T14:05:00').getTime()), /^\d{2}:\d{2}$/);
+
+  assert.equal(shouldShowScrollToBottom(1000, 500, 500, 160), false);
+  assert.equal(shouldShowScrollToBottom(1200, 900, 200, 160), false);
+  assert.equal(shouldShowScrollToBottom(2000, 800, 600, 160), true);
+
+  assert.equal(cycleResponseDepth('essencial'), 'equilibrado');
+  assert.equal(cycleResponseDepth('equilibrado'), 'aprofundado');
+  assert.equal(cycleResponseDepth('aprofundado'), 'essencial');
 });
 
 test('extractCodeArtifacts detects previewable HTML, SVG, and JS blocks', () => {

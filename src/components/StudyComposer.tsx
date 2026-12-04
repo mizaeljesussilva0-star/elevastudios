@@ -22,6 +22,7 @@ import {
   Music,
   Paperclip,
   Plus,
+  SlidersHorizontal,
   Square,
   Upload,
   X,
@@ -31,6 +32,7 @@ import {
   LEARNING_MODES,
   RESPONSE_DEPTHS,
   classifyAttachment,
+  cycleResponseDepth,
   formatFileSize,
 } from '../utils/studyLogic';
 import { computeComposerMetrics } from '../utils/highlightLogic';
@@ -176,9 +178,9 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    const nextHeight = Math.min(Math.max(el.scrollHeight, 36), 144);
+    const nextHeight = Math.min(Math.max(el.scrollHeight, 48), 200);
     el.style.height = `${nextHeight}px`;
-    if (el.scrollHeight > 144) {
+    if (el.scrollHeight > 200) {
       el.scrollTop = el.scrollHeight;
     }
   }, [prompt, isCollapsed]);
@@ -430,7 +432,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
           }}
           aria-expanded={false}
           aria-label="Abrir chat para escrever"
-          className="inline-flex h-10 max-w-full items-center gap-2.5 rounded-full border border-slate-200/90 bg-white/95 px-4 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md transition-colors hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-900"
+          className="inline-flex h-10 max-w-full items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-4 text-xs font-semibold text-slate-800 shadow-md backdrop-blur-md transition-colors hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-900"
         >
           <MessageCircle className="accent-text h-3.5 w-3.5 shrink-0" />
           <span className="truncate">
@@ -451,10 +453,10 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative rounded-[20px] border bg-white/95 p-2 shadow-sm backdrop-blur-md transition-colors sm:p-2.5 dark:bg-slate-900/95 ${
+      className={`relative rounded-[22px] border bg-white/95 p-2.5 shadow-sm backdrop-blur-md transition-colors sm:px-3.5 sm:py-2.5 dark:bg-slate-900/95 ${
         isDragging
           ? 'accent-border ring-2 ring-blue-500/20'
-          : 'border-slate-200/90 dark:border-slate-800'
+          : 'border-slate-200/90 focus-within:border-slate-300 dark:border-slate-800 dark:focus-within:border-slate-700'
       }`}
     >
       {/* Hidden multi-format file picker */}
@@ -472,9 +474,9 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
         aria-label="Anexar arquivos de qualquer formato"
       />
 
-      {/* Compact Top Strip: Live Typing Status + Depth + Abaixar */}
+      {/* Compact Top Strip: Live Typing Status + Shortcut Cue + Abaixar */}
       <div className="mb-1 flex items-center justify-between gap-2 px-1">
-        <div className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-slate-400">
+        <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
           {isListening ? (
             <span className="accent-text font-semibold truncate">
               Ouvindo ditado em português...
@@ -505,6 +507,9 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
           ) : (
             <span className="truncate text-slate-500 dark:text-slate-400">
               {activeModeConfig.shortLabel} · {activeDepthConfig.label}
+              <span className="hidden md:inline text-slate-400 dark:text-slate-500">
+                {' '}· Enter envia · Shift+Enter quebra linha
+              </span>
             </span>
           )}
         </div>
@@ -514,7 +519,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
           onClick={onToggleCollapse}
           aria-expanded={true}
           aria-label="Abaixar chat para ler conteúdo"
-          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 whitespace-nowrap"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 whitespace-nowrap"
         >
           <ChevronDown className="h-3 w-3" />
           <span>Abaixar</span>
@@ -523,35 +528,35 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
 
       {/* Queued Multi-Format Attachments */}
       {pendingFiles.length > 0 && (
-        <div className="mb-1.5 flex flex-wrap gap-1.5 border-b border-slate-100 pb-1.5 dark:border-slate-800">
+        <div className="mb-2 flex flex-wrap gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
           {pendingFiles.map(({ meta, file }) => {
             const kind = classifyAttachment(file.type, file.name);
             return (
               <div
                 key={meta.id}
-                className="flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800/80"
+                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/80"
               >
                 {meta.previewUrl ? (
                   <img
                     src={meta.previewUrl}
                     alt={meta.name}
-                    className="h-5 w-5 rounded-md object-cover"
+                    className="h-8 w-8 rounded-lg object-cover"
                   />
                 ) : (
                   <AttachmentIcon kind={kind} />
                 )}
-                <div className="max-w-[130px]">
-                  <p className="truncate text-[10.5px] font-medium text-slate-800 dark:text-slate-100">
+                <div className="max-w-[140px]">
+                  <p className="truncate text-[11px] font-medium text-slate-800 dark:text-slate-100">
                     {meta.name}
                   </p>
-                  <p className="tabular-nums text-[9.5px] text-slate-500 dark:text-slate-400">
+                  <p className="tabular-nums text-[10px] text-slate-500 dark:text-slate-400">
                     {formatFileSize(meta.size)}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onRemoveFile(meta.id)}
-                  className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
                   aria-label={`Remover arquivo ${meta.name}`}
                 >
                   <X className="h-3 w-3" />
@@ -562,7 +567,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
         </div>
       )}
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <label htmlFor="study-prompt-input" className="sr-only">
           Sua dúvida ou material de estudo
         </label>
@@ -579,10 +584,10 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
               ? 'Solte seus PDFs, imagens, áudios ou códigos aqui...'
               : activeModeConfig.placeholder
           }
-          className="min-h-[36px] max-h-[144px] w-full resize-none overflow-y-auto bg-transparent px-1.5 py-1 text-[13px] leading-snug text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400"
+          className="min-h-[48px] max-h-[200px] w-full resize-none overflow-y-auto bg-transparent px-1.5 py-1.5 text-sm leading-snug text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400"
         />
 
-        {/* Compact Responsive Bottom Action Bar */}
+        {/* Responsive Bottom Action Bar */}
         <div className="flex w-full items-center justify-between gap-2 pt-0.5">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
             {/* Unified Upload / Camera / Link Trigger */}
@@ -592,7 +597,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
               aria-expanded={uploadMenuOpen}
               aria-label="Adicionar arquivos, foto ou link"
               onClick={() => setUploadMenuOpen(true)}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11.5px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
+              className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Adicionar</span>
@@ -605,11 +610,23 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
               aria-expanded={modeModalOpen}
               aria-label={`Modo ativo: ${activeModeConfig.label}, profundidade ${activeDepthConfig.label}. Clique para personalizar.`}
               onClick={() => setModeModalOpen(true)}
-              className="inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11.5px] font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="inline-flex h-8.5 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               <ModeIcon modeId={activeModeConfig.id} />
               <span className="truncate">{activeModeConfig.label}</span>
               <ChevronDown className="h-3 w-3 shrink-0 text-slate-400" />
+            </button>
+
+            {/* Quick 1-Tap Depth Switcher */}
+            <button
+              type="button"
+              onClick={() => onResponseDepthChange(cycleResponseDepth(responseDepth))}
+              title={`Profundidade: ${activeDepthConfig.label} — toque para alternar`}
+              aria-label={`Alternar profundidade da resposta (atual: ${activeDepthConfig.label})`}
+              className="hidden h-8.5 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 whitespace-nowrap"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+              <span>{activeDepthConfig.label}</span>
             </button>
           </div>
 
@@ -620,8 +637,8 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
                 onClick={handleToggleVoice}
                 aria-pressed={isListening}
                 aria-label={isListening ? 'Parar ditado por voz' : 'Ditar dúvida por voz'}
-                title="Ditar em português (Ctrl/Toque)"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                title="Ditar em português"
+                className={`inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                   isListening
                     ? 'accent-bg accent-border'
                     : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
@@ -636,7 +653,7 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
                 type="button"
                 onClick={onStopStreaming}
                 aria-label="Parar resposta"
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3 text-[11.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white whitespace-nowrap"
+                className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white whitespace-nowrap"
               >
                 <Square className="h-3 w-3 fill-current" />
                 <span>Parar</span>
@@ -647,10 +664,10 @@ export const StudyComposer: React.FC<StudyComposerProps> = ({
                 disabled={!canSend}
                 onClick={onSubmit}
                 aria-label="Enviar mensagem"
-                className="accent-bg inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:gap-1 sm:px-3.5 whitespace-nowrap"
+                className="accent-bg inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl transition-colors disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:gap-1.5 sm:px-3.5 whitespace-nowrap"
               >
                 <ArrowUp className="h-3.5 w-3.5" />
-                <span className="hidden text-[11.5px] font-semibold sm:inline">Enviar</span>
+                <span className="hidden text-xs font-semibold sm:inline">Enviar</span>
               </button>
             )}
           </div>

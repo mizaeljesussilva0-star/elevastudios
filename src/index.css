@@ -190,6 +190,51 @@
   animation: elevaTypingDot 1.1s infinite ease-in-out;
 }
 
+@keyframes elevaMsgEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.eleva-msg-enter {
+  animation: elevaMsgEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes elevaShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.eleva-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.14) 25%,
+    rgba(148, 163, 184, 0.28) 50%,
+    rgba(148, 163, 184, 0.14) 75%
+  );
+  background-size: 200% 100%;
+  animation: elevaShimmer 1.6s infinite linear;
+}
+
+.dark .eleva-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(51, 65, 85, 0.45) 25%,
+    rgba(71, 85, 105, 0.72) 50%,
+    rgba(51, 65, 85, 0.45) 75%
+  );
+  background-size: 200% 100%;
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
@@ -214,8 +259,15 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  font-size: 0.875rem;
-  line-height: 1.66;
+  font-size: 0.9rem;
+  line-height: 1.68;
+}
+
+@media (min-width: 640px) {
+  .eleva-prose {
+    font-size: 0.9375rem;
+    line-height: 1.7;
+  }
 }
 
 .eleva-prose p,
@@ -238,8 +290,8 @@
 }
 
 .eleva-prose p {
-  margin-top: 0.55em;
-  margin-bottom: 0.55em;
+  margin-top: 0.6em;
+  margin-bottom: 0.6em;
 }
 
 .eleva-prose h1,
@@ -249,16 +301,16 @@
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: -0.015em;
-  margin-top: 1.05em;
-  margin-bottom: 0.4em;
+  margin-top: 1.15em;
+  margin-bottom: 0.42em;
 }
 
 .eleva-prose h2 {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
 }
 
 .eleva-prose h3 {
-  font-size: 0.94rem;
+  font-size: 0.975rem;
 }
 
 .eleva-prose ul,

@@ -153,6 +153,39 @@ export function formatPomodoroTime(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+export function formatMessageTime(timestampMs: number): string {
+  if (!Number.isFinite(timestampMs) || timestampMs <= 0) return '';
+  const date = new Date(timestampMs);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function shouldShowScrollToBottom(
+  scrollHeight: number,
+  scrollTop: number,
+  clientHeight: number,
+  thresholdPx = 160
+): boolean {
+  if (
+    !Number.isFinite(scrollHeight) ||
+    !Number.isFinite(scrollTop) ||
+    !Number.isFinite(clientHeight)
+  ) {
+    return false;
+  }
+  const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+  return distanceFromBottom > thresholdPx;
+}
+
+export function cycleResponseDepth(current: ResponseDepth): ResponseDepth {
+  const index = RESPONSE_DEPTHS.findIndex((d) => d.id === current);
+  if (index === -1) return 'equilibrado';
+  return RESPONSE_DEPTHS[(index + 1) % RESPONSE_DEPTHS.length].id;
+}
+
 export function isTextReadableFile(mimeType: string, fileName: string): boolean {
   const kind = classifyAttachment(mimeType, fileName);
   return kind === 'code' || kind === 'text' || kind === 'spreadsheet';

@@ -128,6 +128,8 @@ export function buildSystemInstruction(
   const modeInstructions: Record<LearningModeId, string> = {
     mentor:
       'MODO MENTOR COMPLETO: Equilibre clareza humana, intuição prática, profundidade acadêmica e exemplos concretos do mundo real. Quando o conceito tiver estrutura visual, crie também um diagrama em bloco ```svg``` limpo e didático.',
+    socratic:
+      'MODO TUTOR SOCRÁTICO: Ensine passo a passo fazendo perguntas-guia inteligentes que levam o estudante a descobrir a resposta por conta própria. Nunca entregue a solução final pronta de imediato; dê pistas graduais e celebre cada avanço do raciocínio.',
     conversation:
       'MODO CONVERSA FLUIDA: Converse como um mentor brilhante e próximo em um diálogo natural, dinâmico e humano. Responda com fluidez, faça conexões espontâneas, mantenha parágrafos leves e convide o estudante a pensar junto sem perder rigor intelectual.',
     feynman:
